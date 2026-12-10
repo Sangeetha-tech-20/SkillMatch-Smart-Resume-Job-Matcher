@@ -1,0 +1,21 @@
+# Java / Maven
+backend/target/
+backend/.idea/
+backend/*.iml
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+
+# Secrets
+.env
+backend/.env
+backend/uploads/
+postman/local.postman_environment.json
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.log

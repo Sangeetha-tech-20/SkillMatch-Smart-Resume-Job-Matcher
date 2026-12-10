@@ -1,0 +1,168 @@
+{
+  "info": {
+    "_postman_id": "5f53fa03-850a-43a1-a42f-8aa87612c5c6",
+    "name": "SkillMatch API",
+    "description": "Local API workflow for SkillMatch. Import local.postman_environment.json, set email/password to throwaway test credentials, and select the Local SkillMatch environment. Never export real credentials or tokens.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "token", "value": "" },
+    { "key": "email", "value": "" },
+    { "key": "password", "value": "" },
+    { "key": "resumeId", "value": "" },
+    { "key": "analysisId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('API is healthy', () => pm.response.to.have.status(200));", "pm.test('Status is UP', () => pm.expect(pm.response.json().status).to.eql('UP'));" ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Postman Test User\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/register"
+          },
+            "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Registration returns 201', () => pm.response.to.have.status(201));", "pm.environment.set('token', pm.response.json().accessToken);" ] } }]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"rememberMe\": false\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login returns 200', () => pm.response.to.have.status(200));", "pm.environment.set('token', pm.response.json().accessToken);" ] } }]
+        },
+        {
+          "name": "Current user",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Resumes",
+      "item": [
+        {
+          "name": "Upload PDF resume",
+          "request": {
+            "method": "POST",
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "" }] },
+            "url": "{{baseUrl}}/resumes"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Resume upload returns 201', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('resumeId', pm.response.json().id);" ] } }]
+        },
+        {
+          "name": "List resumes",
+          "request": { "method": "GET", "url": "{{baseUrl}}/resumes" }
+        },
+        {
+          "name": "Get resume",
+          "request": { "method": "GET", "url": "{{baseUrl}}/resumes/{{resumeId}}" }
+        },
+        {
+          "name": "Get extracted skills",
+          "request": { "method": "GET", "url": "{{baseUrl}}/resumes/{{resumeId}}/skills" }
+        },
+        {
+          "name": "Delete resume",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/resumes/{{resumeId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Analysis and jobs",
+      "item": [
+        {
+          "name": "Analyze job description",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"jobTitle\": \"Java Developer\",\n  \"companyName\": \"Example Co\",\n  \"description\": \"Seeking Java, Spring Boot, React, MySQL and Docker experience.\",\n  \"experienceLevel\": \"MID\",\n  \"resumeId\": {{resumeId}}\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/analyses"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Analysis returns 201', () => pm.response.to.have.status(201));", "pm.test('Compatibility score is present', () => pm.expect(pm.response.json().matchPercentage).to.be.a('number'));", "pm.collectionVariables.set('analysisId', pm.response.json().id);" ] } }]
+        },
+        {
+          "name": "Analyze job (alternate route)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"jobTitle\": \"Java Developer\",\n  \"companyName\": \"Example Co\",\n  \"description\": \"Seeking Java, Spring Boot, React, MySQL and Docker experience.\",\n  \"experienceLevel\": \"MID\",\n  \"resumeId\": {{resumeId}}\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/jobs/analyze"
+          }
+        },
+        {
+          "name": "Analysis history (optional search/from/to query params)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/analyses?search=Java&from=2026-01-01&to=2026-12-31" }
+        },
+        {
+          "name": "Get analysis",
+          "request": { "method": "GET", "url": "{{baseUrl}}/analyses/{{analysisId}}" }
+        },
+        {
+          "name": "Delete analysis",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/analyses/{{analysisId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard and profile",
+      "item": [
+        { "name": "Dashboard stats", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard" } },
+        { "name": "Get profile", "request": { "method": "GET", "url": "{{baseUrl}}/profile" } },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Postman Test User\",\n  \"phone\": \"\",\n  \"headline\": \"\",\n  \"preferredTheme\": \"light\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/profile"
+          }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/profile/password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Security checks",
+      "item": [
+        {
+          "name": "Dashboard without token (expect 401)",
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "url": "{{baseUrl}}/dashboard" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Protected endpoint rejects missing token', () => pm.response.to.have.status(401));"] } }]
+        }
+      ]
+    }
+  ]
+}
